@@ -52,7 +52,7 @@ export struct VideoPlayer {
   // 存储传递的用户token
   private userToken: string | null = null;
   private preloadedVideos: Set<string> = new Set(); // 记录已预加载的视频
-  private parsedVideoListener: (value: Object) => void = () => {}; // AppStorage监听器
+  private parsedVideoTimer: number = -1;
   @State private parsedVideoUpdateFlag: number = 0; // 强制刷新标志
   
   async aboutToAppear() {
@@ -792,11 +792,14 @@ export struct VideoPlayer {
     }
   }
   // 设置AppStorage监听器，监听视频解析完成事件
-  private setupParsedVideoListener() {
+  private setupParsedVideoListener(): void {
+    if (this.parsedVideoTimer !== -1) {
+      return;
+    }
     console.log('🎧 设置视频解析完成监听器');
     
     // 使用定时器轮询检查AppStorage中的更新
-    setInterval(() => {
+    this.parsedVideoTimer = setInterval(() => {
       try {
         const updateInfo = AppStorage.get<ParsedVideoUpdateInfo>('parsedVideoUpdate');
         
@@ -851,12 +854,11 @@ export struct VideoPlayer {
   }
   
   // 移除AppStorage监听器
-  private removeParsedVideoListener() {
-    try {
+  private removeParsedVideoListener(): void {
+    if (this.parsedVideoTimer !== -1) {
+      clearInterval(this.parsedVideoTimer);
+      this.parsedVideoTimer = -1;
       console.log('🔇 移除视频解析完成监听器');
-      // 这里可以添加移除监听器的逻辑，如果HarmonyOS提供相应API
-    } catch (error) {
-      console.error('移除监听器失败:', error);
     }
   }
   
